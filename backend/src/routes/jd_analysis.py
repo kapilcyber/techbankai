@@ -29,8 +29,10 @@ ALLOWED_EXTENSIONS = ['pdf', 'docx']
 def fix_file_url(url: str) -> str:
     """Helper to fix relative file URLs for frontend consumption."""
     if url and url.startswith('/'):
-        # Use simple localhost construction as fallback
-        return f"http://localhost:{settings.port}{url}"
+        # Use network IP for file URLs
+        import os
+        network_host = os.getenv("NETWORK_HOST", "192.168.1.16")
+        return f"http://{network_host}:{settings.port}{url}"
     return url
 
 @router.post("/analyze")

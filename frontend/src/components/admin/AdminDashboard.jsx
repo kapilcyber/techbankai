@@ -10,12 +10,19 @@ import './AdminDashboard.css'
 
 // Helper to clean text from unwanted characters
 const cleanCertText = (text) => {
-  if (typeof text !== 'string') return ''
+  if (!text) return '';
+  if (typeof text !== 'string') {
+    if (typeof text === 'object' && text !== null && text.name) {
+      text = text.name;
+    } else {
+      return '';
+    }
+  }
   return text
     .replace(/^[●☐☑✓✔✅❌□■▪▫•◦‣⁃∙⦿⦾]+\s*/g, '')
     .replace(/^[\-\*\d\.]+\s*/g, '')
     .replace(/^[\s\W]+/, '')
-    .trim()
+    .trim();
 }
 
 const getInitials = (name) => {
@@ -24,16 +31,8 @@ const getInitials = (name) => {
 }
 
 const formatUserType = (type) => {
-  if (!type || typeof type !== 'string') return 'N/A'
+  if (!type) return 'N/A'
   return type.split('_').map(word => word.charAt(0).toUpperCase() + word.slice(1)).join(' ')
-}
-
-const renderSafe = (value, fallback = 'N/A') => {
-  if (!value) return fallback
-  if (typeof value === 'object') {
-    return value.email || value.name || value.full_name || JSON.stringify(value)
-  }
-  return value
 }
 
 const AdminDashboard = () => {
@@ -404,8 +403,12 @@ const AdminDashboard = () => {
                       <div className="name-cell">
                         <div className="avatar-sm">{getInitials(resume.name || resume.full_name || 'N/A')}</div>
                         <div className="name-info">
-                          <span className="candidate-name">{renderSafe(resume.name || resume.full_name, 'Anonymous')}</span>
-                          <span className="candidate-email-sub">{renderSafe(resume.email, 'No Email')}</span>
+                          <span className="candidate-name">{resume.name || resume.full_name || 'Anonymous'}</span>
+                          <span className="candidate-email-sub">{typeof resume.email === "string"
+  ? resume.email
+  : resume.email && typeof resume.email === "object"
+    ? (resume.email.email || resume.email.phone || 'No Email')
+    : 'No Email'}</span>
                         </div>
                       </div>
                     </td>
@@ -414,8 +417,8 @@ const AdminDashboard = () => {
                         {formatUserType(resume.user_type || resume.source_type)}
                       </span>
                     </td>
-                    <td><span className="role-text">{renderSafe(resume.role)}</span></td>
-                    <td><span className="location-text">{renderSafe(resume.location)}</span></td>
+                    <td><span className="role-text">{resume.role || 'N/A'}</span></td>
+                    <td><span className="location-text">{resume.location || 'N/A'}</span></td>
                     <td>
                       <span className="exp-badge-new">
                         {resume.experience_years ? `${parseFloat(resume.experience_years).toFixed(1)} yrs` : '0 yrs'}
@@ -489,7 +492,7 @@ const CandidateDetailModal = ({ candidate, onClose }) => {
 
   // Helper function to clean text from unwanted characters
   const cleanText = (text) => {
-    if (typeof text !== 'string') return ''
+    if (!text) return text
     return text
       .replace(/^[●☐☑✓✔✅❌□■▪▫•◦‣⁃∙⦿⦾]+\s*/g, '') // Added ● explicitly
       .replace(/^[\-\*\d\.]+\s*/g, '') // Remove list markers
@@ -551,14 +554,14 @@ const CandidateDetailModal = ({ candidate, onClose }) => {
                 <span className="mini-icon">📧</span>
                 <div className="mini-content">
                   <label>Email Address</label>
-                  <p>{renderSafe(candidate.email)}</p>
+                  <p>{candidate.email || 'N/A'}</p>
                 </div>
               </div>
               <div className="info-mini-card">
                 <span className="mini-icon">📍</span>
                 <div className="mini-content">
                   <label>Current Location</label>
-                  <p>{renderSafe(candidate.location)}</p>
+                  <p>{candidate.location || 'N/A'}</p>
                 </div>
               </div>
               <div className="info-mini-card">

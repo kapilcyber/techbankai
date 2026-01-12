@@ -10,7 +10,8 @@ from typing import AsyncGenerator
 load_dotenv()
 
 # PostgreSQL Configuration
-POSTGRES_HOST = os.getenv("POSTGRES_HOST", "localhost")
+# NOTE: If PostgreSQL is on the same machine, ensure it accepts network connections
+POSTGRES_HOST = os.getenv("POSTGRES_HOST", "192.168.1.16")
 POSTGRES_PORT = os.getenv("POSTGRES_PORT", "5432")
 POSTGRES_DB = os.getenv("POSTGRES_DB", "techbank")
 POSTGRES_USER = os.getenv("POSTGRES_USER", "postgres")
@@ -129,8 +130,7 @@ async def init_postgres_db():
             print(f"Please check your .env file - POSTGRES_PASSWORD should match your PostgreSQL password")
             print(f"Current connection: postgresql+asyncpg://{POSTGRES_USER}:***@{POSTGRES_HOST}:{POSTGRES_PORT}/{POSTGRES_DB}")
             print(f"\nTo fix:")
-            print(f"1. If using Docker: POSTGRES_PASSWORD=postgres")
-            print(f"2. If using local PostgreSQL: Use your actual PostgreSQL password")
+            print(f"Use your actual PostgreSQL password in POSTGRES_PASSWORD")
             print(f"3. Update backend/.env file")
         elif "does not exist" in error_msg.lower() and "database" in error_msg.lower():
             print(f"ERROR: Database '{POSTGRES_DB}' does not exist!")

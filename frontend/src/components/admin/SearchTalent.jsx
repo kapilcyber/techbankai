@@ -258,7 +258,7 @@ const SearchTalent = () => {
                         <div className="talent-title-area">
                           <h4>{name}</h4>
                           <div className="talent-badges">
-                            <span className={`talent-type-badge ${String(result.user_type || result.source_type || 'candidate').toLowerCase().replace(/\s+/g, '_')}`}>
+                            <span className={`talent-type-badge ${(result.user_type || result.source_type || 'candidate').toLowerCase().replace(/\s+/g, '_')}`}>
                               {result.user_type || result.source_type || 'Candidate'}
                             </span>
                           </div>

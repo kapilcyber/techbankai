@@ -2,8 +2,7 @@ import { useState, useEffect } from 'react'
 import { useNavigate, Link, useLocation } from 'react-router-dom'
 import { motion } from 'framer-motion'
 import { useApp } from '../context/AppContext'
-import { login, googleLogin } from '../config/api'
-import { GoogleLogin } from '@react-oauth/google'
+import { login } from '../config/api'
 import './Login.css'
 
 const Login = () => {
@@ -217,11 +216,15 @@ const Login = () => {
           )}
           {authError && (
             <motion.div
-              className="auth-error"
-              initial={{ opacity: 0, y: -10 }}
-              animate={{ opacity: 1, y: 0 }}
+              className="auth-error-popup"
+              initial={{ opacity: 0, scale: 0.9, y: -20 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
             >
-              {authError}
+              <div className="error-content">
+                <span className="error-icon">⚠️</span>
+                <span>{authError}</span>
+                <button type="button" className="close-error" onClick={() => setAuthError('')}>×</button>
+              </div>
             </motion.div>
           )}
 
@@ -243,7 +246,6 @@ const Login = () => {
               className={errors.email ? 'error' : ''}
               autoComplete="off"
             />
-            {errors.email && <span className="error-message">{errors.email}</span>}
           </motion.div>
 
           <motion.div
@@ -273,7 +275,6 @@ const Login = () => {
                 {showPassword ? '🙈' : '👁️'}
               </button>
             </div>
-            {errors.password && <span className="error-message">{errors.password}</span>}
           </motion.div>
 
           <motion.div
@@ -287,62 +288,7 @@ const Login = () => {
             </Link>
           </motion.div>
 
-          {!isAdminPanelMode && (
-            <motion.div
-              className="google-login-wrapper"
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.58 }}
-            >
-              <div className="divider">
-                <span>OR</span>
-              </div>
-              <div className="google-btn-container">
-                <GoogleLogin
-                  onSuccess={async (credentialResponse) => {
-                    try {
-                      setIsLoading(true);
-                      const data = await googleLogin(credentialResponse.credential);
 
-                      const userProfileData = {
-                        id: data.user?.id || data.user_id,
-                        name: data.user?.name || '',
-                        email: data.user?.email || '',
-                        mode: data.user?.mode || 'user',
-                        created_at: data.user?.created_at || new Date().toISOString()
-                      };
-
-                      setIsAuthenticated(true);
-                      setUserProfile(userProfileData);
-                      setIsLoading(false);
-
-                      // Determine where to redirect
-                      const from = location.state?.from?.pathname;
-                      if (from) {
-                        navigate(from, { replace: true });
-                      } else if (userProfileData.mode === 'admin') {
-                        navigate('/admin');
-                      } else {
-                        navigate('/dashboard');
-                      }
-                    } catch (error) {
-                      console.error('Google login error:', error);
-                      setAuthError('Google login failed. Please try again.');
-                      setIsLoading(false);
-                    }
-                  }}
-                  onError={() => {
-                    setAuthError('Google login failed');
-                  }}
-                  useOneTap
-                  theme="filled_blue"
-                  shape="pill"
-                  text="signin_with"
-                  width="100%"
-                />
-              </div>
-            </motion.div>
-          )}
 
           <motion.button
             type="submit"

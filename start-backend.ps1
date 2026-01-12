@@ -42,7 +42,8 @@ if (-not (Test-Path $envFile)) {
     
     $envContent = @"
 # PostgreSQL Configuration
-POSTGRES_HOST=localhost
+# NOTE: Ensure PostgreSQL accepts network connections (configure postgresql.conf: listen_addresses = '*')
+POSTGRES_HOST=192.168.1.16
 POSTGRES_PORT=5432
 POSTGRES_DB=techbank
 POSTGRES_USER=postgres
@@ -63,7 +64,7 @@ OPENAI_MODEL=gpt-4-turbo-preview
 OPENAI_MAX_TOKENS=10000
 
 # CORS Configuration
-CORS_ORIGINS=http://localhost:3000,http://localhost:3001
+CORS_ORIGINS=http://192.168.1.16:3003,http://192.168.1.16:8000
 
 # File Upload Configuration
 UPLOAD_DIR=uploads
@@ -90,9 +91,9 @@ if ($LASTEXITCODE -ne 0) {
 # Check if backend is already running
 Write-Host "`n🔍 Checking if backend is already running..." -ForegroundColor Yellow
 try {
-    $response = Invoke-WebRequest -Uri "http://localhost:8000/health" -TimeoutSec 2 -UseBasicParsing -ErrorAction SilentlyContinue
+    $response = Invoke-WebRequest -Uri "http://192.168.1.16:8000/health" -TimeoutSec 2 -UseBasicParsing -ErrorAction SilentlyContinue
     if ($response.StatusCode -eq 200) {
-        Write-Host "⚠️  Backend is already running on http://localhost:8000" -ForegroundColor Yellow
+        Write-Host "⚠️  Backend is already running on http://192.168.1.16:8000" -ForegroundColor Yellow
         Write-Host "Press Ctrl+C to stop it first, or use a different port." -ForegroundColor Yellow
         exit 0
     }
@@ -100,11 +101,18 @@ try {
     # Backend is not running, which is what we want
 }
 
+# Get network IP address
+$networkIP = (Get-NetIPAddress -AddressFamily IPv4 | Where-Object {$_.IPAddress -like "192.168.*" -or $_.IPAddress -like "10.*" -or $_.IPAddress -like "172.*"} | Select-Object -First 1).IPAddress
+if (-not $networkIP) {
+    $networkIP = "192.168.1.16"  # Fallback network IP
+}
+
 # Start the backend server
 Write-Host "`n🚀 Starting backend server..." -ForegroundColor Green
-Write-Host "   Backend will be available at: http://localhost:8000" -ForegroundColor Cyan
-Write-Host "   API Docs: http://localhost:8000/docs" -ForegroundColor Cyan
-Write-Host "   Health Check: http://localhost:8000/health" -ForegroundColor Cyan
+Write-Host "   Backend will be available at:" -ForegroundColor Cyan
+Write-Host "     - Network: http://${networkIP}:8000" -ForegroundColor Cyan
+Write-Host "   API Docs: http://${networkIP}:8000/docs" -ForegroundColor Cyan
+Write-Host "   Health Check: http://${networkIP}:8000/health" -ForegroundColor Cyan
 Write-Host "`n   Press Ctrl+C to stop the server`n" -ForegroundColor Yellow
 
 python -m src.main

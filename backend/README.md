@@ -74,11 +74,6 @@ OPENAI_API_KEY=your-openai-api-key
 
 ### 4. Setup Database
 
-**Using Docker:**
-```bash
-docker-compose up -d postgres
-```
-
 **Local PostgreSQL:**
 ```sql
 CREATE DATABASE techbank;
@@ -240,7 +235,6 @@ The system uses GPT-4 for:
 ### PostgreSQL Connection Error
 ```bash
 # Check PostgreSQL is running
-docker ps  # If using Docker
 psql -U postgres -d techbank  # If using local PostgreSQL
 ```
 

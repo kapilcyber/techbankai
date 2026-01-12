@@ -29,20 +29,29 @@ if (-not (Test-Path $nodeModulesPath)) {
 # Check if backend is running
 Write-Host "`n🔍 Checking backend connection..." -ForegroundColor Yellow
 try {
-    $response = Invoke-WebRequest -Uri "http://localhost:8000/health" -TimeoutSec 2 -UseBasicParsing -ErrorAction SilentlyContinue
+    $backendIP = (Get-NetIPAddress -AddressFamily IPv4 | Where-Object {$_.IPAddress -like "192.168.*"} | Select-Object -First 1).IPAddress
+    if (-not $backendIP) { $backendIP = "192.168.1.16" }
+    $response = Invoke-WebRequest -Uri "http://${backendIP}:8000/health" -TimeoutSec 2 -UseBasicParsing -ErrorAction SilentlyContinue
     if ($response.StatusCode -eq 200) {
-        Write-Host "✅ Backend is running on http://localhost:8000" -ForegroundColor Green
+        Write-Host "✅ Backend is running on http://${backendIP}:8000" -ForegroundColor Green
     }
 } catch {
-    Write-Host "⚠️  Backend is not running on http://localhost:8000" -ForegroundColor Yellow
+    Write-Host "⚠️  Backend is not running on http://${backendIP}:8000" -ForegroundColor Yellow
     Write-Host "   Frontend will still start, but API calls will fail." -ForegroundColor Yellow
     Write-Host "   Start backend with: .\start-backend.ps1" -ForegroundColor Cyan
 }
 
+# Get network IP address
+$networkIP = (Get-NetIPAddress -AddressFamily IPv4 | Where-Object {$_.IPAddress -like "192.168.*" -or $_.IPAddress -like "10.*" -or $_.IPAddress -like "172.*"} | Select-Object -First 1).IPAddress
+if (-not $networkIP) {
+    $networkIP = "192.168.1.16"  # Fallback network IP
+}
+
 # Start the frontend server
 Write-Host "`n🚀 Starting frontend development server..." -ForegroundColor Green
-Write-Host "   Frontend will be available at: http://localhost:3000" -ForegroundColor Cyan
-Write-Host "   (If port 3000 is busy, Vite will use 3001)" -ForegroundColor Cyan
+Write-Host "   Frontend will be available at:" -ForegroundColor Cyan
+Write-Host "     - Network: http://${networkIP}:3003" -ForegroundColor Cyan
+Write-Host "   (If port 3003 is busy, Vite will use next available port)" -ForegroundColor Cyan
 Write-Host "`n   Press Ctrl+C to stop the server`n" -ForegroundColor Yellow
 
 npm run dev

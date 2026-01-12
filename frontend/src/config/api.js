@@ -3,7 +3,7 @@
 
 // Base API URL - Backend running on port 8000
 // In Vite, use import.meta.env instead of process.env
-export const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000/api'
+export const API_BASE_URL = import.meta.env.VITE_API_URL || `${window.location.protocol}//${window.location.hostname}:8000/api`
 
 // API Endpoints
 export const API_ENDPOINTS = {

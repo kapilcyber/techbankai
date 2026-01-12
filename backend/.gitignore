@@ -42,3 +42,6 @@ uploads/jd/*
 
 # Logs
 *.log
+# Ignore CSV files
+*.csv
+

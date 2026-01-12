@@ -1,42 +1,33 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { useNavigate, Link } from 'react-router-dom'
 import { motion } from 'framer-motion'
 import { useApp } from '../context/AppContext'
-import { register, login } from '../config/api'
+import { register } from '../config/api'
 import './SignUp.css'
 
 const SignUp = () => {
-  const navigate = useNavigate()
-  const { setIsAuthenticated, setUserProfile } = useApp()
-
   const [formData, setFormData] = useState({
-    fullName: '',
-    dateOfBirth: '',
+    name: '',
     email: '',
     password: '',
-    confirmPassword: '',
+    dob: '',
     state: '',
     city: '',
     pincode: '',
-    role: '',
-    employeeId: ''
+    employment_type: 'Guest User'
   })
-
   const [errors, setErrors] = useState({})
   const [showPassword, setShowPassword] = useState(false)
-  const [showConfirmPassword, setShowConfirmPassword] = useState(false)
-  const [isSubmitting, setIsSubmitting] = useState(false)
+  const [isLoading, setIsLoading] = useState(false)
+  const [authError, setAuthError] = useState('')
+  const navigate = useNavigate()
+  const { isAuthenticated, setIsAuthenticated, setUserProfile } = useApp()
 
-  const indianStates = [
-    'Andhra Pradesh', 'Arunachal Pradesh', 'Assam', 'Bihar', 'Chhattisgarh',
-    'Goa', 'Gujarat', 'Haryana', 'Himachal Pradesh', 'Jharkhand',
-    'Karnataka', 'Kerala', 'Madhya Pradesh', 'Maharashtra', 'Manipur',
-    'Meghalaya', 'Mizoram', 'Nagaland', 'Odisha', 'Punjab',
-    'Rajasthan', 'Sikkim', 'Tamil Nadu', 'Telangana', 'Tripura',
-    'Uttar Pradesh', 'Uttarakhand', 'West Bengal',
-    'Andaman and Nicobar Islands', 'Chandigarh', 'Dadra and Nagar Haveli and Daman and Diu',
-    'Delhi', 'Jammu and Kashmir', 'Ladakh', 'Lakshadweep', 'Puducherry'
-  ]
+  useEffect(() => {
+    if (isAuthenticated) {
+      navigate('/dashboard', { replace: true })
+    }
+  }, [isAuthenticated, navigate])
 
   const validateEmail = (email) => {
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
@@ -44,236 +35,151 @@ const SignUp = () => {
   }
 
   const validatePassword = (password) => {
-    const minLength = password.length >= 8
-    const hasUpperCase = /[A-Z]/.test(password)
-    const hasNumber = /[0-9]/.test(password)
-    const hasSpecialChar = /[!@#$%^&*(),.?":{}|<>]/.test(password)
-
-    return {
-      valid: minLength && hasUpperCase && hasNumber && hasSpecialChar,
-      errors: {
-        minLength: !minLength ? 'Password must be at least 8 characters' : '',
-        hasUpperCase: !hasUpperCase ? 'Password must contain at least 1 uppercase letter' : '',
-        hasNumber: !hasNumber ? 'Password must contain at least 1 number' : '',
-        hasSpecialChar: !hasSpecialChar ? 'Password must contain at least 1 special character' : ''
-      }
-    }
-  }
-
-  const validatePincode = (pincode) => {
-    const pincodeRegex = /^\d{6}$/
-    return pincodeRegex.test(pincode)
+    return password.length >= 6
   }
 
   const handleChange = (e) => {
     const { name, value } = e.target
     setFormData(prev => ({
       ...prev,
-      [name]: value,
-      // Clear conditional fields when role changes
-      ...(name === 'role' && {
-        employeeId: ''
-      })
+      [name]: value
     }))
 
-    // Clear error for this field when user starts typing
+    // Clear errors when user starts typing
     if (errors[name]) {
       setErrors(prev => ({
         ...prev,
         [name]: ''
       }))
     }
-  }
-
-  const validateField = (name, value) => {
-    let error = ''
-
-    switch (name) {
-      case 'fullName':
-        if (!value.trim()) {
-          error = 'Full name is required'
-        }
-        break
-      case 'dateOfBirth':
-        if (!value) {
-          error = 'Date of birth is required'
-        }
-        break
-      case 'email':
-        if (!value) {
-          error = 'Email address is required'
-        } else if (!validateEmail(value)) {
-          error = 'Please enter a valid email address'
-        }
-        break
-      case 'password':
-        if (!value) {
-          error = 'Password is required'
-        } else {
-          const passwordValidation = validatePassword(value)
-          if (!passwordValidation.valid) {
-            error = Object.values(passwordValidation.errors).filter(e => e).join(', ')
-          }
-        }
-        break
-      case 'confirmPassword':
-        if (!value) {
-          error = 'Please confirm your password'
-        } else if (value !== formData.password) {
-          error = 'Passwords do not match'
-        }
-        break
-      case 'state':
-        if (!value) {
-          error = 'Please select your state'
-        }
-        break
-      case 'city':
-        if (!value.trim()) {
-          error = 'City is required'
-        }
-        break
-      case 'pincode':
-        if (!value) {
-          error = 'Pincode is required'
-        } else if (!validatePincode(value)) {
-          error = 'Pincode must be exactly 6 digits'
-        }
-        break
-      case 'role':
-        if (!value) {
-          error = 'Role is required'
-        }
-        break
-      case 'employeeId':
-        if (formData.role === 'Company Employee' && !value.trim()) {
-          error = 'Employee ID is required'
-        }
-        break
-
-      default:
-        break
-    }
-
-    return error
-  }
-
-  const validateForm = () => {
-    const newErrors = {}
-    let isValid = true
-
-    Object.keys(formData).forEach(key => {
-      const error = validateField(key, formData[key])
-      if (error) {
-        newErrors[key] = error
-        isValid = false
-      }
-    })
-
-    setErrors(newErrors)
-    return isValid
-  }
-
-  const isFormValid = () => {
-    const baseValid = (
-      formData.fullName &&
-      formData.dateOfBirth &&
-      validateEmail(formData.email) &&
-      validatePassword(formData.password).valid &&
-      formData.password === formData.confirmPassword &&
-      formData.state &&
-      formData.city &&
-      validatePincode(formData.pincode) &&
-      formData.role
-    )
-
-    // Additional validation for conditional fields
-    if (formData.role === 'Company Employee') {
-      return baseValid && formData.employeeId.trim()
-    }
-
-
-    return baseValid
-  }
-
-  const handleSubmit = async (e) => {
-    e.preventDefault()
-
-    if (!validateForm()) {
-      return
-    }
-
-    setIsSubmitting(true)
-
-    try {
-      // Prepare signup data matching backend UserCreate schema
-      const signupData = {
-        name: formData.fullName,
-        email: formData.email,
-        password: formData.password,
-        dob: formData.dateOfBirth,
-        state: formData.state,
-        city: formData.city,
-        pincode: formData.pincode,
-        mode: 'user', // All signups are regular users
-        employment_type: formData.role,
-        employee_id: formData.role === 'Company Employee' ? formData.employeeId : null
-      }
-
-      const data = await register(signupData)
-
-      // Auto-login after successful signup
-      try {
-        const loginData = await login(formData.email, formData.password)
-
-        // Set user profile from signup response
-        const userProfileData = {
-          id: data.id,
-          name: data.name,
-          email: data.email,
-          mode: data.mode || 'user',
-          created_at: data.created_at || new Date().toISOString(),
-          // Store additional form data in profile for later use
-          role: formData.role || '',
-          employeeId: formData.employeeId || '',
-          freelancerId: formData.freelancerId || '',
-          state: formData.state,
-          city: formData.city,
-          pincode: formData.pincode,
-          dob: formData.dateOfBirth
-        }
-
-        setIsAuthenticated(true)
-        setUserProfile(userProfileData)
-        setIsSubmitting(false)
-        navigate('/dashboard', {
-          state: { message: 'Account created successfully! Welcome!' }
-        })
-      } catch (loginError) {
-        // Signup succeeded but auto-login failed
-        console.error('Auto-login error:', loginError)
-        setIsSubmitting(false)
-        navigate('/login', {
-          state: { message: 'Account created successfully! Please login.' }
-        })
-      }
-    } catch (error) {
-      console.error('Signup error:', error)
-      setErrors({
-        submit: error.message || 'Signup failed. Please try again.'
-      })
-      setIsSubmitting(false)
+    if (authError) {
+      setAuthError('')
     }
   }
 
   const handleBlur = (e) => {
     const { name, value } = e.target
-    const error = validateField(name, value)
+    let error = ''
+
+    if (name === 'name') {
+      if (!value) {
+        error = 'Name is required'
+      } else if (value.length < 2) {
+        error = 'Name must be at least 2 characters'
+      }
+    } else if (name === 'email') {
+      if (!value) {
+        error = 'Email address is required'
+      } else if (!validateEmail(value)) {
+        error = 'Please enter a valid email address'
+      }
+    } else if (name === 'password') {
+      if (!value) {
+        error = 'Password is required'
+      } else if (!validatePassword(value)) {
+        error = 'Password must be at least 6 characters'
+      }
+    } else if (name === 'dob') {
+      if (!value) {
+        error = 'Date of birth is required'
+      }
+    } else if (name === 'state') {
+      if (!value) {
+        error = 'State is required'
+      }
+    } else if (name === 'city') {
+      if (!value) {
+        error = 'City is required'
+      }
+    } else if (name === 'pincode') {
+      if (!value) {
+        error = 'Pincode is required'
+      } else if (!/^\d{6}$/.test(value)) {
+        error = 'Pincode must be 6 digits'
+      }
+    }
+
     if (error) {
       setErrors(prev => ({
         ...prev,
         [name]: error
       }))
+    }
+  }
+
+  const isFormValid = () => {
+    return (
+      formData.name.length >= 2 &&
+      validateEmail(formData.email) &&
+      validatePassword(formData.password) &&
+      formData.dob &&
+      formData.state &&
+      formData.city &&
+      /^\d{6}$/.test(formData.pincode)
+    )
+  }
+
+  const handleSubmit = async (e) => {
+    e.preventDefault()
+    setAuthError('')
+
+    // Validate all fields
+    const newErrors = {}
+    if (!formData.name || formData.name.length < 2) {
+      newErrors.name = 'Name must be at least 2 characters'
+    }
+    if (!validateEmail(formData.email)) {
+      newErrors.email = 'Please enter a valid email address'
+    }
+    if (!validatePassword(formData.password)) {
+      newErrors.password = 'Password must be at least 6 characters'
+    }
+    if (!formData.dob) {
+      newErrors.dob = 'Date of birth is required'
+    }
+    if (!formData.state) {
+      newErrors.state = 'State is required'
+    }
+    if (!formData.city) {
+      newErrors.city = 'City is required'
+    }
+    if (!/^\d{6}$/.test(formData.pincode)) {
+      newErrors.pincode = 'Pincode must be 6 digits'
+    }
+
+    if (Object.keys(newErrors).length > 0) {
+      setErrors(newErrors)
+      return
+    }
+
+    setIsLoading(true)
+    setAuthError('')
+
+    try {
+      const data = await register(formData)
+
+      // Set user profile from response
+      const userProfileData = {
+        id: data.user?.id || data.user_id,
+        name: data.user?.name || formData.name,
+        email: data.user?.email || formData.email,
+        mode: data.user?.mode || 'user',
+        created_at: data.user?.created_at || new Date().toISOString()
+      }
+
+      setIsAuthenticated(true)
+      setUserProfile(userProfileData)
+      setIsLoading(false)
+
+      // Redirect to login with success message
+      navigate('/login', {
+        state: { message: 'Account created successfully! Please login.' },
+        replace: true
+      })
+    } catch (error) {
+      console.error('Signup error:', error)
+      setAuthError(error.message || 'Failed to create account. Please try again.')
+      setIsLoading(false)
     }
   }
 
@@ -317,315 +223,205 @@ const SignUp = () => {
           animate={{ opacity: 1 }}
           transition={{ delay: 0.3 }}
         >
-          Join Techbank.Ai and start your journey
+          Join us to get started with your career journey
         </motion.p>
 
         <form onSubmit={handleSubmit} className="signup-form">
-          <div className="form-columns">
-            <div className="form-column-left">
-              <motion.div
-                className="form-group"
-                initial={{ opacity: 0, x: -20 }}
-                animate={{ opacity: 1, x: 0 }}
-                transition={{ delay: 0.4 }}
-              >
-                <label htmlFor="fullName">
-                  Full Name <span className="required">*</span>
-                </label>
-                <input
-                  type="text"
-                  id="fullName"
-                  name="fullName"
-                  value={formData.fullName}
-                  onChange={handleChange}
-                  onBlur={handleBlur}
-                  placeholder="Enter your full name"
-                  className={errors.fullName ? 'error' : ''}
-                  autoComplete="off"
-                />
-              </motion.div>
+          {authError && (
+            <motion.div
+              className="auth-error-popup"
+              initial={{ opacity: 0, scale: 0.9, y: -20 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+            >
+              <div className="error-content">
+                <span className="error-icon">⚠️</span>
+                <span>{authError}</span>
+                <button type="button" className="close-error" onClick={() => setAuthError('')}>×</button>
+              </div>
+            </motion.div>
+          )}
 
-              <motion.div
-                className="form-group"
-                initial={{ opacity: 0, x: -20 }}
-                animate={{ opacity: 1, x: 0 }}
-                transition={{ delay: 0.45 }}
-              >
-                <label htmlFor="dateOfBirth">
-                  Date of Birth <span className="required">*</span>
-                </label>
-                <input
-                  type="date"
-                  id="dateOfBirth"
-                  name="dateOfBirth"
-                  value={formData.dateOfBirth}
-                  onChange={handleChange}
-                  onBlur={handleBlur}
-                  max={new Date().toISOString().split('T')[0]}
-                  className={errors.dateOfBirth ? 'error' : ''}
-                  autoComplete="off"
-                />
-              </motion.div>
+          <motion.div
+            className="form-group"
+            initial={{ opacity: 0, x: -20 }}
+            animate={{ opacity: 1, x: 0 }}
+            transition={{ delay: 0.4 }}
+          >
+            <label htmlFor="name">Full Name</label>
+            <input
+              type="text"
+              id="name"
+              name="name"
+              value={formData.name}
+              onChange={handleChange}
+              onBlur={handleBlur}
+              placeholder="John Doe"
+              className={errors.name ? 'error' : ''}
+              autoComplete="name"
+            />
+            {errors.name && <span className="error-message">{errors.name}</span>}
+          </motion.div>
 
-              <motion.div
-                className="form-group"
-                initial={{ opacity: 0, x: -20 }}
-                animate={{ opacity: 1, x: 0 }}
-                transition={{ delay: 0.5 }}
-              >
-                <label htmlFor="email">
-                  Email Address <span className="required">*</span>
-                </label>
-                <input
-                  type="email"
-                  id="email"
-                  name="email"
-                  value={formData.email}
-                  onChange={handleChange}
-                  onBlur={handleBlur}
-                  placeholder="Enter your email address"
-                  className={errors.email ? 'error' : ''}
-                  autoComplete="off"
-                />
-              </motion.div>
+          <motion.div
+            className="form-group"
+            initial={{ opacity: 0, x: -20 }}
+            animate={{ opacity: 1, x: 0 }}
+            transition={{ delay: 0.45 }}
+          >
+            <label htmlFor="email">Email Address</label>
+            <input
+              type="email"
+              id="email"
+              name="email"
+              value={formData.email}
+              onChange={handleChange}
+              onBlur={handleBlur}
+              placeholder="example@gmail.com"
+              className={errors.email ? 'error' : ''}
+              autoComplete="email"
+            />
+            {errors.email && <span className="error-message">{errors.email}</span>}
+          </motion.div>
 
-              <motion.div
-                className="form-group"
-                initial={{ opacity: 0, x: -20 }}
-                animate={{ opacity: 1, x: 0 }}
-                transition={{ delay: 0.55 }}
+          <motion.div
+            className="form-group"
+            initial={{ opacity: 0, x: -20 }}
+            animate={{ opacity: 1, x: 0 }}
+            transition={{ delay: 0.5 }}
+          >
+            <label htmlFor="password">Password</label>
+            <div className="password-input-wrapper">
+              <input
+                type={showPassword ? 'text' : 'password'}
+                id="password"
+                name="password"
+                value={formData.password}
+                onChange={handleChange}
+                onBlur={handleBlur}
+                placeholder="Enter your password"
+                className={errors.password ? 'error' : ''}
+                autoComplete="new-password"
+              />
+              <button
+                type="button"
+                className="password-toggle"
+                onClick={() => setShowPassword(!showPassword)}
+                aria-label={showPassword ? 'Hide password' : 'Show password'}
               >
-                <label htmlFor="password">
-                  Password <span className="required">*</span>
-                </label>
-                <div className="password-input-wrapper">
-                  <input
-                    type={showPassword ? 'text' : 'password'}
-                    id="password"
-                    name="password"
-                    value={formData.password}
-                    onChange={handleChange}
-                    onBlur={handleBlur}
-                    placeholder="Enter your password"
-                    className={errors.password ? 'error' : ''}
-                    autoComplete="new-password"
-                  />
-                  <button
-                    type="button"
-                    className="password-toggle"
-                    onClick={() => setShowPassword(!showPassword)}
-                    aria-label={showPassword ? 'Hide password' : 'Show password'}
-                  >
-                    {showPassword ? '🙈' : '👁️'}
-                  </button>
-                </div>
-                {!errors.password && formData.password && (
-                  <div className="password-requirements">
-                    <span className={formData.password.length >= 8 ? 'valid' : ''}>
-                      ✓ At least 8 characters
-                    </span>
-                    <span className={/[A-Z]/.test(formData.password) ? 'valid' : ''}>
-                      ✓ 1 uppercase letter
-                    </span>
-                    <span className={/[0-9]/.test(formData.password) ? 'valid' : ''}>
-                      ✓ 1 number
-                    </span>
-                    <span className={/[!@#$%^&*(),.?":{}|<>]/.test(formData.password) ? 'valid' : ''}>
-                      ✓ 1 special character
-                    </span>
-                  </div>
-                )}
-              </motion.div>
-
-              <motion.div
-                className="form-group"
-                initial={{ opacity: 0, x: -20 }}
-                animate={{ opacity: 1, x: 0 }}
-                transition={{ delay: 0.6 }}
-              >
-                <label htmlFor="confirmPassword">
-                  Confirm Password <span className="required">*</span>
-                </label>
-                <div className="password-input-wrapper">
-                  <input
-                    type={showConfirmPassword ? 'text' : 'password'}
-                    id="confirmPassword"
-                    name="confirmPassword"
-                    value={formData.confirmPassword}
-                    onChange={handleChange}
-                    onBlur={handleBlur}
-                    placeholder="Re-enter your password"
-                    className={errors.confirmPassword ? 'error' : ''}
-                    autoComplete="new-password"
-                  />
-                  <button
-                    type="button"
-                    className="password-toggle"
-                    onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                    aria-label={showConfirmPassword ? 'Hide password' : 'Show password'}
-                  >
-                    {showConfirmPassword ? '🙈' : '👁️'}
-                  </button>
-                </div>
-              </motion.div>
+                {showPassword ? '🙈' : '👁️'}
+              </button>
             </div>
+            {errors.password && <span className="error-message">{errors.password}</span>}
+          </motion.div>
 
-            <div className="form-column-right">
-              <motion.div
-                className="form-group"
-                initial={{ opacity: 0, x: 20 }}
-                animate={{ opacity: 1, x: 0 }}
-                transition={{ delay: 0.65 }}
-              >
-                <label htmlFor="role">
-                  Role <span className="required">*</span>
-                </label>
-                <select
-                  id="role"
-                  name="role"
-                  value={formData.role}
-                  onChange={handleChange}
-                  onBlur={handleBlur}
-                  className={errors.role ? 'error' : ''}
-                  autoComplete="off"
-                >
-                  <option value="">Select Your Role</option>
-                  <option value="Company Employee">Company Employee</option>
-                  <option value="Freelancer">Freelancer</option>
-                  <option value="Guest User">Guest User</option>
-                </select>
-              </motion.div>
+          <motion.div
+            className="form-group"
+            initial={{ opacity: 0, x: -20 }}
+            animate={{ opacity: 1, x: 0 }}
+            transition={{ delay: 0.55 }}
+          >
+            <label htmlFor="dob">Date of Birth</label>
+            <input
+              type="date"
+              id="dob"
+              name="dob"
+              value={formData.dob}
+              onChange={handleChange}
+              onBlur={handleBlur}
+              className={errors.dob ? 'error' : ''}
+            />
+            {errors.dob && <span className="error-message">{errors.dob}</span>}
+          </motion.div>
 
-              {formData.role === 'Company Employee' && (
-                <motion.div
-                  className="form-group"
-                  initial={{ opacity: 0, height: 0 }}
-                  animate={{ opacity: 1, height: 'auto' }}
-                  exit={{ opacity: 0, height: 0 }}
-                  transition={{ duration: 0.3 }}
-                >
-                  <label htmlFor="employeeId">
-                    Employee ID <span className="required">*</span>
-                  </label>
-                  <input
-                    type="text"
-                    id="employeeId"
-                    name="employeeId"
-                    value={formData.employeeId}
-                    onChange={handleChange}
-                    onBlur={handleBlur}
-                    placeholder="Enter your employee ID"
-                    className={errors.employeeId ? 'error' : ''}
-                    autoComplete="off"
-                  />
-                </motion.div>
-              )}
+          <div className="form-row">
+            <motion.div
+              className="form-group"
+              initial={{ opacity: 0, x: -20 }}
+              animate={{ opacity: 1, x: 0 }}
+              transition={{ delay: 0.6 }}
+            >
+              <label htmlFor="state">State</label>
+              <input
+                type="text"
+                id="state"
+                name="state"
+                value={formData.state}
+                onChange={handleChange}
+                onBlur={handleBlur}
+                placeholder="State"
+                className={errors.state ? 'error' : ''}
+                autoComplete="address-level1"
+              />
+              {errors.state && <span className="error-message">{errors.state}</span>}
+            </motion.div>
 
-
-
-
-
-              <motion.div
-                className="form-group"
-                initial={{ opacity: 0, x: 20 }}
-                animate={{ opacity: 1, x: 0 }}
-                transition={{ delay: 0.7 }}
-              >
-                <label htmlFor="state">
-                  State <span className="required">*</span>
-                </label>
-                <select
-                  id="state"
-                  name="state"
-                  value={formData.state}
-                  onChange={handleChange}
-                  onBlur={handleBlur}
-                  className={errors.state ? 'error' : ''}
-                  autoComplete="off"
-                >
-                  <option value="">Select Your State</option>
-                  {indianStates.map(state => (
-                    <option key={state} value={state}>{state}</option>
-                  ))}
-                </select>
-              </motion.div>
-
-              <motion.div
-                className="form-group"
-                initial={{ opacity: 0, x: 20 }}
-                animate={{ opacity: 1, x: 0 }}
-                transition={{ delay: 0.75 }}
-              >
-                <label htmlFor="city">
-                  City <span className="required">*</span>
-                </label>
-                <input
-                  type="text"
-                  id="city"
-                  name="city"
-                  value={formData.city}
-                  onChange={handleChange}
-                  onBlur={handleBlur}
-                  placeholder="Enter your city"
-                  className={errors.city ? 'error' : ''}
-                  autoComplete="off"
-                />
-              </motion.div>
-
-              <motion.div
-                className="form-group"
-                initial={{ opacity: 0, x: 20 }}
-                animate={{ opacity: 1, x: 0 }}
-                transition={{ delay: 0.8 }}
-              >
-                <label htmlFor="pincode">
-                  Pincode <span className="required">*</span>
-                </label>
-                <input
-                  type="number"
-                  id="pincode"
-                  name="pincode"
-                  value={formData.pincode}
-                  onChange={(e) => {
-                    const value = e.target.value
-                    if (value.length <= 6) {
-                      handleChange(e)
-                    }
-                  }}
-                  onBlur={handleBlur}
-                  placeholder="Enter pincode"
-                  maxLength={6}
-                  className={errors.pincode ? 'error' : ''}
-                  autoComplete="off"
-                  inputMode="numeric"
-                />
-              </motion.div>
-            </div>
+            <motion.div
+              className="form-group"
+              initial={{ opacity: 0, x: -20 }}
+              animate={{ opacity: 1, x: 0 }}
+              transition={{ delay: 0.65 }}
+            >
+              <label htmlFor="city">City</label>
+              <input
+                type="text"
+                id="city"
+                name="city"
+                value={formData.city}
+                onChange={handleChange}
+                onBlur={handleBlur}
+                placeholder="City"
+                className={errors.city ? 'error' : ''}
+                autoComplete="address-level2"
+              />
+              {errors.city && <span className="error-message">{errors.city}</span>}
+            </motion.div>
           </div>
+
+          <motion.div
+            className="form-group"
+            initial={{ opacity: 0, x: -20 }}
+            animate={{ opacity: 1, x: 0 }}
+            transition={{ delay: 0.7 }}
+          >
+            <label htmlFor="pincode">Pincode</label>
+            <input
+              type="text"
+              id="pincode"
+              name="pincode"
+              value={formData.pincode}
+              onChange={handleChange}
+              onBlur={handleBlur}
+              placeholder="123456"
+              maxLength="6"
+              className={errors.pincode ? 'error' : ''}
+              autoComplete="postal-code"
+            />
+            {errors.pincode && <span className="error-message">{errors.pincode}</span>}
+          </motion.div>
 
           <motion.button
             type="submit"
             className="signup-button"
-            disabled={!isFormValid() || isSubmitting}
-            whileHover={isFormValid() && !isSubmitting ? { scale: 1.02 } : {}}
-            whileTap={isFormValid() && !isSubmitting ? { scale: 0.98 } : {}}
+            disabled={!isFormValid() || isLoading}
+            whileHover={isFormValid() && !isLoading ? { scale: 1.02 } : {}}
+            whileTap={isFormValid() && !isLoading ? { scale: 0.98 } : {}}
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.8 }}
+            transition={{ delay: 0.75 }}
           >
-            {isSubmitting ? 'Creating Account...' : 'Sign Up'}
+            {isLoading ? 'Creating Account...' : 'Sign Up'}
           </motion.button>
 
           <motion.div
             className="signup-footer"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
-            transition={{ delay: 0.9 }}
+            transition={{ delay: 0.8 }}
           >
             <p>
               Already have an account?{' '}
-              <Link to="/login" className="signup-link">
-                Sign In
+              <Link to="/login" className="login-link">
+                Login
               </Link>
             </p>
           </motion.div>
