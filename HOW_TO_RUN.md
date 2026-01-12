@@ -97,17 +97,7 @@ CELERY_RESULT_BACKEND=redis://localhost:6379/0
 
 ### Step 5: Ensure PostgreSQL is Running
 
-**Option A: Using Docker**
-```bash
-docker run -d \
-  --name techbank-postgres \
-  -e POSTGRES_PASSWORD=your_postgres_password \
-  -e POSTGRES_DB=techbank \
-  -p 5432:5432 \
-  postgres:15
-```
-
-**Option B: Local PostgreSQL**
+**Local PostgreSQL:**
 ```sql
 -- Connect to PostgreSQL
 psql -U postgres

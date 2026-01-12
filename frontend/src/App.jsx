@@ -21,33 +21,25 @@ function AppRoutes() {
       <Route
         path="/dashboard"
         element={
-          <ProtectedRoute>
-            <Dashboard />
-          </ProtectedRoute>
+          <Dashboard />
         }
       />
       <Route
         path="/application"
         element={
-          <ProtectedRoute>
-            <Application />
-          </ProtectedRoute>
+          <Application />
         }
       />
       <Route
         path="/profile"
         element={
-          <ProtectedRoute>
-            <Profile />
-          </ProtectedRoute>
+          <Profile />
         }
       />
       <Route
         path="/admin/*"
         element={
-          <ProtectedRoute adminOnly={true}>
-            <Admin />
-          </ProtectedRoute>
+          <Admin />
         }
       />
       <Route path="*" element={<Navigate to="/" replace />} />

@@ -7,7 +7,9 @@ class Settings(BaseSettings):
     """Application settings loaded from environment variables."""
     
     # PostgreSQL Configuration
-    postgres_host: str = "localhost"
+    # NOTE: If PostgreSQL is on the same machine, ensure it accepts network connections
+    # Configure PostgreSQL: listen_addresses = '*' in postgresql.conf
+    postgres_host: str = "192.168.1.16"
     postgres_port: str = "5432"
     postgres_db: str = "techbank"
     postgres_user: str = "postgres"
@@ -36,8 +38,10 @@ class Settings(BaseSettings):
     use_google_drive: bool = False
     
     # Celery Configuration
-    celery_broker_url: str = "redis://localhost:6379/0"
-    celery_result_backend: str = "redis://localhost:6379/0"
+    # NOTE: If Redis is on the same machine, ensure it accepts network connections
+    # Configure Redis: bind 0.0.0.0 in redis.conf
+    celery_broker_url: str = "redis://192.168.1.16:6379/0"
+    celery_result_backend: str = "redis://192.168.1.16:6379/0"
     
     # File Upload Configuration
     upload_dir: str = "uploads"

@@ -106,13 +106,18 @@ def format_resume_response(resume: Resume) -> Dict[str, Any]:
     # Construct absolute URL for file
     file_url = resume.file_url
     if file_url and file_url.startswith('/'):
-        # For local development, construct the full URL
-        # Accessing 0.0.0.0 from browser might vary, so prefer localhost for display
-        host = "localhost"
+        # For network access, construct the full URL using configured host
+        # Use network IP for file URLs
+        host = "192.168.1.16"
         port = 8000 # Default fallback
         try:
              from src.config.settings import settings
              port = settings.port
+             # Use network IP from environment variable if set, otherwise use default
+             import os
+             network_host = os.getenv("NETWORK_HOST", "192.168.1.16")
+             if network_host != "0.0.0.0":
+                 host = network_host
         except ImportError:
             pass
         
